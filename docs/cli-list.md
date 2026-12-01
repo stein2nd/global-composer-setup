@@ -2,7 +2,7 @@
 
 `global-composer list` サブコマンドの詳細仕様です。要点は [cli.md](./cli.md) に反映済みです。
 
-## 背景
+## 背景 `{@cli-list:s-h001}`
 
 CLUI は、実効 `composer.json` を起点に **更新確認、constraint 更新、global install** を行うコマンドが中心です。
 一方、ユーザーが「いま Composer global に何が入っているか」を確認するには、毎回 `composer global show` を直接実行する必要があります。
@@ -15,7 +15,7 @@ FOP の観点では、`list` はドメイン (マージ) を持たない **読�
 
 姉妹 `global-npm list` (`npm ls -g --depth=0`) と同型です。
 
-## 決定事項サマリー
+## 決定事項サマリー `{@cli-list:s-h002}`
 
 | 項目 | 決定 |
 | --- | --- |
@@ -24,19 +24,21 @@ FOP の観点では、`list` はドメイン (マージ) を持たない **読�
 | 事前 `syncManifest()` | **呼ばない** (読み取り専用) |
 | 出力 | Composer の標準出力を **そのまま** 表示する (加工やフィルターなし) |
 | `COMPOSER_HOME` 行 | **省略しない** (姉妹の prefix 行に相当) |
-| 追加引数 | 受け付けない (未知引数は usage → `exit 1`) |
+| 追加引数 | **`--format text\|json` のみ** (mod-s-clui / Issue `#4`。未知引数は usage → `exit 1`) |
 | 定番フロー | **含めない** (`check` → `update` → `install` とは独立) |
 | バージョン | v1.0.0時点で契約する |
 
-## 目的と非目的
+`list --format json` の `setupDir` は **事前 sync を行わない**ため、実効 manifest と一致しない場合があります。JSON の意味は [cli-json.md](./cli-json.md) § list をご覧ください。
 
-### 目的
+## 目的と非目的 `{@cli-list:s-h003}`
+
+### 目的 `{@cli-list:s-h004}`
 
 * 現在の PHP / Composer 環境における **global project (`COMPOSER_HOME`)** を示す。
 * インストール済みパッケージ一覧を、Composer と同じ形式で確認できる。
 * macOS、Windows 11で同一のサブコマンド名を提供する。
 
-### 非目的 (行わない)
+### 非目的 (行わない) `{@cli-list:s-h005}`
 
 * 実効 `composer.json` との差分表示。
 * manifest 管理対象のみに絞った一覧。
@@ -47,7 +49,7 @@ FOP の観点では、`list` はドメイン (マージ) を持たない **読�
 `--direct` をデフォルトにしないのは、ユーザー指定の実体が `composer global show` だからです。
 絞り込みが必要なら、ユーザーが直接 Composer を実行します。
 
-## `$SETUP_DIR` との関係
+## `$SETUP_DIR` との関係 `{@cli-list:s-setupdir}`
 
 | 概念 | パス例 | `list` で示すか |
 | --- | --- | --- |
@@ -59,9 +61,9 @@ FOP の観点では、`list` はドメイン (マージ) を持たない **読�
 
 `COMPOSER_HOME` は環境変数があればそれを使い、なければ `composer global config home` の結果を使います。
 
-## コマンド仕様
+## コマンド仕様 `{@cli-list:s-h007}`
 
-### `global-composer list`
+### `global-composer list` `{@cli-list:s-global-composer-list}`
 
 | 項目 | 内容 |
 | --- | --- |
@@ -74,7 +76,7 @@ FOP の観点では、`list` はドメイン (マージ) を持たない **読�
 Vite 構成でも、application の `handleList` は Composer アダプタを呼ぶだけです。
 domain モジュールは使いません。
 
-### 出力例 (macOS)
+### 出力例 (macOS) `{@cli-list:s-macos}`
 
 ```
 COMPOSER_HOME=/Users/ユーザー名/.composer
@@ -87,7 +89,7 @@ webworkerjoshua/composer-check-updates 1.x.x Interactive dependency update check
 `composer global show` 自体は home を出さないため、姉妹 `npm ls` の prefix 行に相当する情報を CLUI が足します。
 中身の一覧は Composer 出力のままです。
 
-### usage への追記
+### usage への追記 `{@cli-list:s-usage}`
 
 ```
 Usage: global-composer <check|update|install|sync|add|list>
@@ -100,7 +102,7 @@ Usage: global-composer <check|update|install|sync|add|list>
   list     List packages in the Composer global project (composer global show)
 ```
 
-## 実行フロー
+## 実行フロー `{@cli-list:s-h011}`
 
 ```mermaid
 flowchart TD
@@ -114,7 +116,7 @@ flowchart TD
 `check`、`update`、`install` と異なり、`resolveSetupContext` 以降の manifest 操作は行いません。
 cli はサブコマンド判定のあと、application → Composer adapter に渡します。
 
-## 実装メモ
+## 実装メモ `{@cli-list:s-h012}`
 
 | 場所 | 方針 |
 | --- | --- |
@@ -122,7 +124,7 @@ cli はサブコマンド判定のあと、application → Composer adapter に�
 | Composer 起動 | `src/adapters` の Composer 実行 |
 | 新規ドメイン | 不要 |
 
-## 仕様準拠テスト
+## 仕様準拠テスト `{@cli-list:s-h013}`
 
 | ID | 条件 |
 | --- | --- |
@@ -131,10 +133,10 @@ cli はサブコマンド判定のあと、application → Composer adapter に�
 | CLI-22 | `usage` 文字列に `list` が含まれること。 |
 | CLI-23 | `list` が `COMPOSER_HOME` を1行目に出すこと。 |
 
-## 実機確認 (任意)
+## 実機確認 (任意) `{@cli-list:s-h014}`
 
 HW-05。OS 別の手順と合否は [test-results.md](../docsMod/test-results.md) の「実機テスト」節です。
 
-## ステータス
+## ステータス `{@cli-list:s-h015}`
 
 **草案:** 2026-08-15。姉妹 [cli-list.md](https://github.com/stein2nd/global-npm-setup/blob/main/docs/cli-list.md) を踏襲。

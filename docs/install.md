@@ -2,7 +2,7 @@
 
 `global-composer install` の方式です。
 
-## 背景
+## 背景 `{@install:s-h001}`
 
 `global-composer install` の実装方式について、姉妹 npm 実装と同じ3型を Composer 語彙で比較します。
 **CCU との整合** および **依存 CLI を `$COMPOSER_HOME/vendor/bin` に載せる** ことを最優先し、**C 型を採用** します。
@@ -13,7 +13,7 @@ install の入力は **実効 `composer.json`**、`$SETUP_DIR/composer.json` で
 FOP 構成でも C 型の意味論は変えません。
 変わるのは、列挙と spec 組み立てを **ドメインの純関数** に置き、`composer global require` / `composer global install` を **アダプタ** に閉じることです。
 
-## 方式の比較 (要約)
+## 方式の比較 (要約) `{@install:s-h002}`
 
 | 方式 | 概要 | CLI on PATH | CCU 整合 | OS 非依存 |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ FOP 構成でも C 型の意味論は変えません。
 | B. setup を COMPOSER_HOME にする | `$SETUP_DIR` で `composer install` | △ | △ | ◎ |
 | **C. 列挙して明示 install** | 実効 `composer.json` を読み、明示的に global project に入れる | ◎ | ◎ | ◎ |
 
-### B 型を採用しない理由
+### B 型を採用しない理由 `{@install:s-b}`
 
 `$SETUP_DIR` を `COMPOSER_HOME` にすると、overlay 管理ファイル (`user-deps.json`、`.upstream-meta.json`) と Composer の global project が混線します。
 `$SETUP_DIR` で素の `composer install` を走らせても、bin は `$SETUP_DIR/vendor/bin` にしか出ず、ユーザーの PATH (`$COMPOSER_HOME/vendor/bin`) に載りません。
@@ -31,9 +31,9 @@ npm 実装の B 型 (`npm install -g` 引数なし) が「メタ pkg だけ入�
 Composer の `composer global install` は **すでに COMPOSER_HOME の `composer.json` があるとき** の実現コマンドとしては正しいです。
 C 型は「実効 manifest の `require` を COMPOSER_HOME のルート require として列挙し、その上で `composer global require` / `composer global install` する」という意味です。
 
-## 決定事項: C 型 (列挙 → 明示 global project 投入)
+## 決定事項: C 型 (列挙 → 明示 global project 投入) `{@install:s-c-global-project}`
 
-### 挙動
+### 挙動 `{@install:s-h005}`
 
 1. `syncManifest()` で実効 `composer.json` を最新化する。
 2. 実効 `composer.json` の `require` を読む。
@@ -49,7 +49,7 @@ C 型は「実効 manifest の `require` を COMPOSER_HOME のルート require 
 Composer 側の主な実体はユーザー指定どおり **`composer global install`** です。
 列挙をルート require に載せるために `composer global require` を使います。
 
-### `require-dev`: B 案 (維持)
+### `require-dev`: B 案 (維持) `{@install:s-require-dev-b}`
 
 | 操作 | `require` | `require-dev` |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Composer 側の主な実体はユーザー指定どおり **`composer global ins
 
 `user-deps.json` の `require-dev` は CCU 管理用に実効 `composer.json` にマージするが、global install はしません。
 
-## CCU との整合
+## CCU との整合 `{@install:s-ccu}`
 
 | サブコマンド | 操作対象 | CCU、Composer の入力 |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Composer 側の主な実体はユーザー指定どおり **`composer global ins
 | `global-composer update` | バージョン制約の書き換え | 実効 `composer.json` |
 | `global-composer install` | グローバルインストール | 実効 `composer.json` の **`require`** のみ → COMPOSER_HOME |
 
-### 整合のポイント
+### 整合のポイント `{@install:s-h008}`
 
 * **install** が入れるパッケージ集合 = 実効 `composer.json` の `require` (platform 除く)。
 * **check、update** は実効 `composer.json` の `require` + `require-dev` を読む。
@@ -74,7 +74,7 @@ Composer 側の主な実体はユーザー指定どおり **`composer global ins
 * `update` で書き換えた constraint が、直後の `install` で Packagist 上の最新版として反映される。
 * `update` は `composer global update` を呼ばない。実環境を動かすのは `install` だけです。
 
-### 定番フロー
+### 定番フロー `{@install:s-h009}`
 
 ```sh
 global-composer check    # sync → 更新候補の確認
@@ -84,7 +84,7 @@ global-composer install  # 更新後の制約で各 pkg を Composer global に�
 
 `global-composer install` 単体では CCU は実行しません。
 
-## 実装概要 (FOP)
+## 実装概要 (FOP) `{@install:s-fop}`
 
 application の `handleInstall` は、次の合成です。
 
@@ -109,7 +109,7 @@ runComposer(['global', 'require', '--', ...specs]); // adapter (win32 では she
 Clean Coding として、`toGlobalInstallSpec` は「名前と constraint から Composer に渡す1引数を作る」以外を知りません。
 空集合のエラーは application が扱い、Composer の失敗はアダプタが exit code をそのまま返します。
 
-### エッジケース
+### エッジケース `{@install:s-h011}`
 
 | ケース | 対応 |
 | --- | --- |
@@ -120,7 +120,7 @@ Clean Coding として、`toGlobalInstallSpec` は「名前と constraint から
 | インストール失敗 | Composer の exit code をそのまま返す |
 | CCU プラグイン | COMPOSER_HOME の `allow-plugins.webworkerjoshua/composer-check-updates` を true にする |
 
-## 移行
+## 移行 `{@install:s-h012}`
 
 このリポジトリに v1 / 方式 A 時代はないため、初版から C 型 + overlay です。
 
@@ -128,12 +128,12 @@ Clean Coding として、`toGlobalInstallSpec` は「名前と constraint から
 | --- | --- |
 | v1.0.0 (初版) | 実効 `composer.json` (`$SETUP_DIR/composer.json`) → COMPOSER_HOME |
 
-## 関連ドキュメント
+## 関連ドキュメント `{@install:s-h013}`
 
 * [cli.md](./cli.md): サブコマンド全体
 * [layout.md](./layout.md): overlay manifest ・`$SETUP_DIR` ・`$COMPOSER_HOME`
 * [specs.md](./specs.md): レイヤ方針
 
-## ステータス
+## ステータス `{@install:s-h014}`
 
 **草案:** 2026-08-15。姉妹 [install.md](https://github.com/stein2nd/global-npm-setup/blob/main/docs/install.md) を踏襲。

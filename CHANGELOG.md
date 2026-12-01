@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## v1.2.0: 2026-12-01
+
+### Added
+
+* `check [--format group|json]` — `json` 時は `schemaVersion: 1` のラッパー JSON を stdout のみに出力 ([cli-json.md](./docs/cli-json.md))。
+* `list [--format text|json]` — `json` 時は `composerHome` / `setupDir` / `packages[]` を出力。
+* `upgrade <vendor/package> [--to <semver>] [--dev]` — 単体 manifest 更新と `composer global require`。
+* `remove <vendor/package> [--dev] [--keep-global]` — `user-deps` 削除、sync、`composer global remove`。
+* Golden / ユニットテスト (`CHECK-JSON-*`、`LIST-*`、`CLI-S01`〜`04`、`UPGRADE-01`、remove-policy)。
+
+### Changed
+
+* `check` 無引数は CCU `--format group` を明示 (挙動は従来どおり)。
+* `USAGE` と [docs/cli.md](./docs/cli.md) にサブコマンド8本を反映 (`usage.md` / README の利用者向け写しは G8ゲート後)。
+
 ## v1.1.1: 2026-11-26
 
 ### Changed

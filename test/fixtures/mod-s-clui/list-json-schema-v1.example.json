@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "command": "list",
+  "setupDir": "/tmp/example/global-composer/setup",
+  "composerHome": "/tmp/example/.composer",
+  "listedAt": "2026-12-01T00:00:00.000Z",
+  "packages": [
+    {
+      "name": "friendsofphp/php-cs-fixer",
+      "version": "3.64.0"
+    }
+  ]
+}

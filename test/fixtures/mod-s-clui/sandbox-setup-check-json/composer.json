@@ -1,0 +1,10 @@
+{
+    "name": "global-composer/user-manifest",
+    "description": "Effective Composer global manifest (generated)",
+    "require": {
+        "php": ">=8.3",
+        "webworkerjoshua/composer-check-updates": "^0.0.3",
+        "stein2nd/global-composer": "^1.0.0"
+    },
+    "require-dev": {}
+}

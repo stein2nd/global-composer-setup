@@ -347,6 +347,48 @@ test('cli: sync materializes overlay manifest', () => {
   );
 });
 
+test('mod-s-clui: CLI-S01–S04', () => {
+  const runSource = read(path.join(SRC_DIR, 'cli', 'run.ts'));
+  const checkSource = read(path.join(SRC_DIR, 'application', 'handle-check.ts'));
+  const listSource = read(path.join(SRC_DIR, 'application', 'handle-list.ts'));
+  const upgradeSource = read(path.join(SRC_DIR, 'application', 'handle-upgrade.ts'));
+  const removeSource = read(path.join(SRC_DIR, 'application', 'handle-remove.ts'));
+
+  mark(
+    'CLI-S01',
+    'mod-s-clui',
+    '`check` が `--format group|json` を解釈すること。',
+    runSource.includes("subcommand === 'check'") &&
+      runSource.includes('parseFormatArg') &&
+      runSource.includes("'group', 'json'") &&
+      checkSource.includes('buildCheckJsonPayload'),
+  );
+  mark(
+    'CLI-S02',
+    'mod-s-clui',
+    '`list` が `--format text|json` を解釈すること。',
+    runSource.includes("subcommand === 'list'") &&
+      runSource.includes("'text', 'json'") &&
+      listSource.includes('buildListJsonPayload'),
+  );
+  mark(
+    'CLI-S03',
+    'mod-s-clui',
+    '`upgrade` サブコマンドが manifest 更新と C 型 global 反映を呼ぶこと。',
+    runSource.includes("case 'upgrade':") &&
+      upgradeSource.includes('handleUpgrade') &&
+      upgradeSource.includes("'global', 'require'"),
+  );
+  mark(
+    'CLI-S04',
+    'mod-s-clui',
+    '`remove` サブコマンドが user-deps / sync / `composer global remove` を呼ぶこと。',
+    runSource.includes("case 'remove':") &&
+      removeSource.includes('evaluateRemovePolicy') &&
+      removeSource.includes("'global', 'remove'"),
+  );
+});
+
 test('cli: list subcommand', () => {
   const listSource = read(path.join(SRC_DIR, 'application', 'handle-list.ts'));
   const runSource = read(path.join(SRC_DIR, 'cli', 'run.ts'));
@@ -370,8 +412,9 @@ test('cli: list subcommand', () => {
     'CLI-22',
     'cli-list',
     '`usage` 文字列に `list` が含まれること。',
-    usage.includes('Usage: global-composer <check|update|install|sync|add|list>') &&
-      usage.includes('list     List packages in the Composer global project'),
+    usage.includes(
+      'Usage: global-composer <check|update|install|sync|add|list|upgrade|remove>',
+    ) && usage.includes('list     List packages in the Composer global project'),
   );
   mark(
     'CLI-23',

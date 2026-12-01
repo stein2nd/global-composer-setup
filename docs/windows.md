@@ -2,7 +2,7 @@
 
 Windows 11での導入と、CLUI 実装上の注意です。
 
-## 背景
+## 背景 `{@windows:s-h001}`
 
 姉妹 npm 実装は v2で Windows 11対応を前提にしました。
 本プロジェクトは、最初から macOS と Windows 11で同じ `global-composer` フローを使えるようにします。
@@ -11,7 +11,7 @@ Global Package Setup シリーズの CLUI は、OS ごとのシェルに依存�
 Composer 実装の CLUI は Node.js 上で動き、Vite でビルドしてもランタイムは Node のままです。
 実環境の操作は Composer (`composer.bat`) に委譲します。
 
-## シェル入口を置かない理由 (Windows)
+## シェル入口を置かない理由 (Windows) `{@windows:s-windows}`
 
 | 要素 | 置かない | 採用 |
 | --- | --- | --- |
@@ -20,9 +20,9 @@ Composer 実装の CLUI は Node.js 上で動き、Vite でビルドしてもラ
 | パッケージ名の列挙 | `jq` + シェル展開 | JSON を CLUI 内で読む (C 型。**jq 不要**) |
 | パッケージマネージャー (OS) | — | winget / scoop 等 (PHP、Composer、Node 導入) |
 
-## Windows 11セットアップ手順 (概要)
+## Windows 11セットアップ手順 (概要) `{@windows:s-windows-2}`
 
-### 1. PHP、Composer、Node.js
+### 1. PHP、Composer、Node.js `{@windows:s1}`
 
 | ランタイム | 要求 | 導入例 |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ composer --version
 node -v
 ```
 
-### 2. `stein2nd/global-composer` のインストール
+### 2. `stein2nd/global-composer` のインストール `{@windows:s2}`
 
 ```powershell
 composer global require stein2nd/global-composer
@@ -52,7 +52,7 @@ composer global config bin-dir --absolute
 
 PowerShell を再起動したあと、`global-composer --version` 等で PATH を確認します。
 
-### 3. ユーザー追加分の登録 (任意)
+### 3. ユーザー追加分の登録 (任意) `{@windows:s3}`
 
 勤務先だけ別 pkg 集合にする場合は、下記のように指定します。
 
@@ -61,7 +61,7 @@ global-composer add friendsofphp/php-cs-fixer:^3.64
 global-composer sync --dry-run
 ```
 
-### 4. グローバルパッケージの一括インストール
+### 4. グローバルパッケージの一括インストール `{@windows:s4}`
 
 ```powershell
 global-composer install
@@ -69,7 +69,7 @@ global-composer install
 
 実効 `composer.json` の `require` が Composer global project のルート require として入り、各 CLI が `$COMPOSER_HOME\vendor\bin` にリンクされます。
 
-### 5. 更新フロー
+### 5. 更新フロー `{@windows:s5}`
 
 ```powershell
 global-composer check
@@ -79,7 +79,7 @@ global-composer install
 
 確認だけするときは `global-composer list` を使います。
 
-## パス・ディレクトリ
+## パス・ディレクトリ `{@windows:s-h009}`
 
 | 項目 | Windows 11 |
 | --- | --- |
@@ -95,7 +95,7 @@ overlay manifest のファイル (`user-deps.json`、実効 `composer.json`) は
 
 `global-composer` コマンドは Composer global bin ディレクトリに配置されます。
 
-## CLUI 実装上の Windows 対応
+## CLUI 実装上の Windows 対応 `{@windows:s-clui-windows}`
 
 パス解決と spawn は **adapters** に閉じます。domain のマージ純関数は OS を知りません。
 
@@ -107,7 +107,7 @@ overlay manifest のファイル (`user-deps.json`、実効 `composer.json`) は
 | 改行コード | リポジトリは LF 統一 (`.gitattributes` 推奨) |
 | JSON 列挙 | Node 標準 API (PowerShell、cmd 不要) |
 
-### spawn 時の注意
+### spawn 時の注意 `{@windows:s-spawn}`
 
 ```ts
 const shell = process.platform === 'win32';
@@ -123,20 +123,20 @@ PATH に単独の `ccu` がなくても、`composer` さえ解決できれば動
 
 Vite でバンドルする場合も、**PATH 上の `ccu` を必須にしない** 契約は維持します。
 
-## jq について (Windows)
+## jq について (Windows) `{@windows:s-jq-windows}`
 
 * **C 型のため、`global-composer` 実行に jq は不要。**
 * 手動で一覧を取り込む作業に jq を使う場合は任意 (`winget install jqlang.jq` 等)。
 * macOS も同様に、CLUI ランタイム依存は Node + Composer (および PHP) のみ。
 
-## 勤務先環境の制約 (想定)
+## 勤務先環境の制約 (想定) `{@windows:s-h013}`
 
 * 管理者権限なしでの PHP / Composer / Node 導入が可能か事前確認する。
 * プロキシ、社内 Packagist / Satis がある場合は COMPOSER_HOME の `config.json` で設定する。
 * Git 管理ポリシー: dotfiles を clone するか、`composer global require` のみで完結させるかは環境次第。
 * `allow-plugins` を COMPOSER_HOME で許可できるか確認する (CCU 利用時)。
 
-## README への反映
+## README への反映 `{@windows:s-readme}`
 
 README は、OS 別セクションに分けます。
 
@@ -144,7 +144,7 @@ README は、OS 別セクションに分けます。
 * **macOS:** Homebrew (PHP / Composer)、fnm、dotfiles 配置、`COMPOSER_HOME/vendor/bin` の PATH
 * **Windows:** PHP、Composer インストーラ、fnm、PowerShell、PATH 確認
 
-## テスト観点
+## テスト観点 `{@windows:s-h015}`
 
 確認項目と OS 別の手順・合否は [test-results.md](../docsMod/test-results.md) の「実機テスト」節です。
 記録の入力は [`test/manual-tests.json`](../test/manual-tests.json) です。
@@ -161,12 +161,12 @@ README は、OS 別セクションに分けます。
 | `composer` / `ccu` (`composer check-updates`) が呼べる | HW-08 |
 | `path` リポジトリで `@dev` 導入 | HW-09 |
 
-## 関連ドキュメント
+## 関連ドキュメント `{@windows:s-h016}`
 
 * [cli.md](./cli.md): CLUI 仕様
 * [layout.md](./layout.md): `$SETUP_DIR` と `$COMPOSER_HOME` のデフォルト
 * [legacy-scripts.md](./legacy-scripts.md): Zsh 入口を置かない理由
 
-## ステータス
+## ステータス `{@windows:s-h017}`
 
 **草案:** 2026-08-15。姉妹 [windows.md](https://github.com/stein2nd/global-npm-setup/blob/main/docs/windows.md) を踏襲。

@@ -7,7 +7,7 @@
 
 FOP / Vite 実装は、この一本化を前提に **中身の設計** を整えるものであり、シェルラッパーを後から足しません。
 
-## 背景
+## 背景 `{@legacy-scripts:s-h001}`
 
 Composer にはもともと `composer global require` / `composer global update` / `composer global show` があります。
 それを dotfiles の Zsh で包むと、姉妹 v1と同じ問題 (OS 依存、二重入口、PATH 設定) が再発します。
@@ -15,7 +15,7 @@ Composer にはもともと `composer global require` / `composer global update`
 Global Package Setup シリーズでは、パッケージマネージャーごとの入口を **そのエコシステムの標準配布** に載せます。
 Composer 実装では `composer global require stein2nd/global-composer` が `$COMPOSER_HOME/vendor/bin` に `global-composer` を置く経路です。
 
-## 置かないもの
+## 置かないもの `{@legacy-scripts:s-h002}`
 
 | 層 | 置かないファイル | 代わり |
 | --- | --- | --- |
@@ -25,11 +25,11 @@ Composer 実装では `composer global require stein2nd/global-composer` が `$C
 
 `composer.json` の `scripts` を開発用に残すことは妨げません。ユーザー向け入口にはしません。
 
-## シェル入口を置いた場合の利点 (採用しない)
+## シェル入口を置いた場合の利点 (採用しない) `{@legacy-scripts:s-h003}`
 
 姉妹 v1と同じ利点はあります。採用しない理由のほうが大きいです。
 
-### 単純な install スクリプトの利点
+### 単純な install スクリプトの利点 `{@legacy-scripts:s-install}`
 
 | 利点 | 説明 |
 | --- | --- |
@@ -37,7 +37,7 @@ Composer 実装では `composer global require stein2nd/global-composer` が `$C
 | リポジトリ同梱 | Git で追跡。Packagist 不要。 |
 | PATH 不要 | `./install-global.zsh` で直接実行できる。 |
 
-### 欠点
+### 欠点 `{@legacy-scripts:s-h005}`
 
 | 欠点 | 説明 |
 | --- | --- |
@@ -46,7 +46,7 @@ Composer 実装では `composer global require stein2nd/global-composer` が `$C
 | CCU 非連携 | 単体では check、update フローに組み込めない。 |
 | 二重入口 | `composer global` 直たたきとスクリプトが並ぶ。 |
 
-### `~/bin/global-composer` ラッパーの欠点
+### `~/bin/global-composer` ラッパーの欠点 `{@legacy-scripts:s-bin-global-composer}`
 
 | 欠点 | 説明 |
 | --- | --- |
@@ -55,7 +55,7 @@ Composer 実装では `composer global require stein2nd/global-composer` が `$C
 | PATH 設定が前提 | `~/.zshrc` 変更が必須。新マシンごとに再設定。 |
 | Mac 限定の再現 | 勤務先 Windows 11にはそのまま持ち込めない。 |
 
-## CLUI に統一する利点
+## CLUI に統一する利点 `{@legacy-scripts:s-clui}`
 
 | 利点 | 説明 |
 | --- | --- |
@@ -73,7 +73,7 @@ Composer 実装では `composer global require stein2nd/global-composer` が `$C
 FOP + Vite は、この CLUI を **保守しやすい内部構造** にするための方針です。
 配布形態 (Composer の `bin`) とユーザーから見たコマンドは維持します。
 
-### トレードオフ
+### トレードオフ `{@legacy-scripts:s-h008}`
 
 | トレードオフ | 説明 | 受け入れ |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ FOP + Vite は、この CLUI を **保守しやすい内部構造** にするた
 | 純 dotfiles からの距離 | 「clone するだけ」より Packagist パッケージとしての運用に寄る | ◎ |
 | カスタム一覧 | 勤務先だけ別 pkg 集合にするには fork か overlay が必要 | ◎: overlay manifest (`user-deps.json`) で対応 |
 
-## 横断比較
+## 横断比較 `{@legacy-scripts:s-h009}`
 
 | 観点 | 仮想 `install-global.zsh` | 仮想 `~/bin/global-composer` | 採用: `stein2nd/global-composer` |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ FOP + Vite は、この CLUI を **保守しやすい内部構造** にするた
 | 保守箇所 | zsh (1) | zsh + scripts + jq | CLUI (1)。内部は FOP で分割 |
 | Packagist 公開 | 不要 | 不要 | 必要 |
 
-## 決定事項
+## 決定事項 `{@legacy-scripts:s-h010}`
 
 | 項目 | 判断 |
 | --- | --- |
@@ -106,18 +106,18 @@ FOP + Vite は、この CLUI を **保守しやすい内部構造** にするた
 | コマンド名 `global-composer` | **採用** (`stein2nd/global-composer` の `bin` フィールド) |
 | 内部実装 | FOP + Vite。シェル入口は追加しない |
 
-### 移行時の注意 (姉妹からの乗り換え)
+### 移行時の注意 (姉妹からの乗り換え) `{@legacy-scripts:s-h011}`
 
 * Mac 既存環境に `~/bin/global-npm` が残っていても、本コマンドとは別名なので共存できる。
 * 同名ファイル `global-composer` が PATH 上で Composer global `bin` より優先されないよう確認する。
 
-## 関連ドキュメント
+## 関連ドキュメント `{@legacy-scripts:s-h012}`
 
 * [cli.md](./cli.md): CLUI 仕様
 * [install.md](./install.md): C 型 install
 * [packagist-publish.md](./packagist-publish.md): Packagist 依存の受け入れ理由
 * [specs.md](./specs.md): シリーズと設計方針
 
-## ステータス
+## ステータス `{@legacy-scripts:s-h013}`
 
 **草案:** 2026-08-15。姉妹 [legacy-scripts.md](https://github.com/stein2nd/global-npm-setup/blob/main/docs/legacy-scripts.md) を踏襲。

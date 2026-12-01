@@ -1,0 +1,11 @@
+{
+  "friendsofphp/php-cs-fixer": {
+    "constraint": "^3.64",
+    "installed": "3.64.0",
+    "dev": false,
+    "inRange": "3.95.0",
+    "latest": "3.95.0",
+    "suggestedConstraint": "^3.95",
+    "group": "minor"
+  }
+}

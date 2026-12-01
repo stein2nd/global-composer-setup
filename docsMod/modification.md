@@ -3,9 +3,9 @@
 進行中の改修 initiative のタスク管理資料です。完了時は [docs/archive/](../docs/archive/README.md) に退避します。
 確定した仕様は [docs/specs.md](../docs/specs.md) および `docs/` の各 `.md` に反映します。
 
-## 完了済み initiative
+## 完了済み initiative `{@modification:s-initiative}`
 
-### 2026-08-15: CLUI 初版
+### 2026-08-15: CLUI 初版 `{@modification:s2026}`
 
 * [x] `src/{cli,application,domain,adapters}` の FOP 分割
 * [x] Vite で `dist/global-composer.js` をビルド
@@ -14,6 +14,22 @@
 * [x] Packagist submit と Git tag `v1.0.0`
 * [x] 仕様草案を `docsMod/` から `docs/` に移す (2026-11-26)
 
-## 進行中 initiative
+## 進行中 initiative `{@modification:s-initiative-2}`
 
-*(現時点で進行中の改修はありません。新規 initiative はここに見出しとチェックリストを追加してください。)*
+### mod-s-clui: S2J CLI Manager 連携 (2026-12-01〜) `{@modification:s-mod-s-clui-s2j-cli-manager}`
+
+S2J CLI Manager の Composer Adapter 向け CLUI 拡張です。契約正本は Issue [#3](https://github.com/stein2nd/global-composer-setup/issues/3)〜[#6](https://github.com/stein2nd/global-composer-setup/issues/6)。
+
+* [mod-s-clui/modification.md](./mod-s-clui/modification.md):
+    * 索引、Deltas、`syncManifest()` マトリックス
+* [mod-s-clui/status.md](./mod-s-clui/status.md):
+    * 100% 完了条件チェックリスト
+
+進捗チェックリスト (横断):
+
+* [ ] Issue `#3` `check --format group|json`
+* [ ] Issue `#4` `list --format text|json`
+* [ ] Issue `#5` `upgrade`
+* [ ] Issue `#6` `remove`
+* [ ] docs 正本 (`cli-json.md` 等) + Golden テスト
+* [ ] release v1.2.0 (Packagist) → `docs/archive/mod-s-clui/` に退避

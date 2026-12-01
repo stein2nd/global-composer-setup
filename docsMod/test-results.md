@@ -1,6 +1,6 @@
 # Global Composer Package Setup - 仕様準拠テスト結果
 
-最終実行: **2026-11-26**
+最終実行: **2026-12-01**
 
 実行: `npm test`
 
@@ -14,11 +14,11 @@
 
 | 区分 | 件数 |
 | --- | --- |
-| PASS | 61 |
+| PASS | 65 |
 | WARN | 0 |
 | PENDING | 0 |
 | FAIL | 0 |
-| 合計 | 61 |
+| 合計 | 65 |
 
 自動テスト実施率 (PASS + WARN + FAIL / 合計): **100%**
 
@@ -62,6 +62,10 @@
 | CLI-17 | cli | PASS | `add` が `user-deps.json` の require に追記すること。 |
 | CLI-18 | cli | PASS | `add --dev` が `user-deps.json` の require-dev に追記すること。 |
 | CLI-19 | cli | PASS | `sync` が upstream require と自己参照を実効 `composer.json` に反映すること。 |
+| CLI-S01 | mod-s-clui | PASS | `check` が `--format group|json` を解釈すること。 |
+| CLI-S02 | mod-s-clui | PASS | `list` が `--format text|json` を解釈すること。 |
+| CLI-S03 | mod-s-clui | PASS | `upgrade` サブコマンドが manifest 更新と C 型 global 反映を呼ぶこと。 |
+| CLI-S04 | mod-s-clui | PASS | `remove` サブコマンドが user-deps / sync / `composer global remove` を呼ぶこと。 |
 | CLI-20 | cli-list | PASS | `list` が `composer global show` を spawn すること。 |
 | CLI-21 | cli-list | PASS | `list` の実装が `syncManifest` / `prepare` を呼ばないこと。 |
 | CLI-22 | cli-list | PASS | `usage` 文字列に `list` が含まれること。 |

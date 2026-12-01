@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "command": "check",
+  "setupDir": "/tmp/example/global-composer/setup",
+  "composerHome": "/tmp/example/.composer",
+  "checkedAt": "2026-12-01T00:00:00.000Z",
+  "upToDate": true,
+  "packages": []
+}

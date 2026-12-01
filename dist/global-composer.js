@@ -7,12 +7,14 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __copyProps = (to, from, except, desc) => {
-	if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
-		key = keys[i];
-		if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
-			get: ((k) => from[k]).bind(null, key),
-			enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-		});
+	if (from && typeof from === "object" || typeof from === "function") {
+		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+			desc = __getOwnPropDesc(from, key);
+			__defProp(to, key, {
+				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+				enumerable: !desc || desc.enumerable
+			});
+		}
 	}
 	return to;
 };
@@ -21,13 +23,13 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 	enumerable: true
 }) : target, mod));
 let node_fs = require("node:fs");
-node_fs = __toESM(node_fs);
 let node_path = require("node:path");
-node_path = __toESM(node_path);
 let node_url = require("node:url");
 let node_os = require("node:os");
-node_os = __toESM(node_os);
 let node_child_process = require("node:child_process");
+node_fs = __toESM(node_fs);
+node_path = __toESM(node_path);
+node_os = __toESM(node_os);
 // src/domain/constants.ts
 var PHP_CONSTRAINT = ">=8.3";
 var SELF_PACKAGE = "stein2nd/global-composer";
@@ -475,7 +477,11 @@ function ccuArgs(setupDir, extra) {
 	];
 }
 function runCcuCheck(setupDir, options = {}) {
-	return runComposer(ccuArgs(setupDir, ["--dry-run"]), options);
+	return runComposer(ccuArgs(setupDir, [
+		"--dry-run",
+		"--format",
+		"group"
+	]), options);
 }
 function captureCcuJson(setupDir, options = {}) {
 	return captureComposer(ccuArgs(setupDir, [
@@ -484,15 +490,118 @@ function captureCcuJson(setupDir, options = {}) {
 		"json"
 	]), options);
 }
+// src/domain/parse-ccu-json.ts
+function extractJsonObject(text) {
+	const start = text.indexOf("{");
+	const end = text.lastIndexOf("}");
+	if (start === -1 || end === -1 || end <= start) return null;
+	try {
+		return JSON.parse(text.slice(start, end + 1));
+	} catch {
+		return null;
+	}
+}
+function parseCcuJson(stdout) {
+	const data = extractJsonObject(stdout);
+	if (!data || typeof data !== "object" || Array.isArray(data)) return [];
+	const updates = [];
+	for (const [pkg, raw] of Object.entries(data)) {
+		if (!raw || typeof raw !== "object") continue;
+		updates.push({
+			package: pkg,
+			constraint: typeof raw.constraint === "string" ? raw.constraint : "",
+			installed: typeof raw.installed === "string" ? raw.installed : void 0,
+			dev: Boolean(raw.dev),
+			inRange: raw.inRange ?? null,
+			latest: raw.latest ?? null,
+			suggestedConstraint: typeof raw.suggestedConstraint === "string" ? raw.suggestedConstraint : void 0
+		});
+	}
+	return updates;
+}
+// src/domain/build-check-json.ts
+function pickWanted(raw) {
+	if (typeof raw.inRange === "string" && raw.inRange) return raw.inRange;
+	if (typeof raw.latest === "string" && raw.latest) return raw.latest;
+	return "";
+}
+function isOutdated(raw) {
+	const installed = typeof raw.installed === "string" ? raw.installed : "";
+	const wanted = pickWanted(raw);
+	if (wanted && installed && wanted !== installed) return true;
+	if (typeof raw.suggestedConstraint === "string" && typeof raw.constraint === "string" && raw.suggestedConstraint !== raw.constraint) return true;
+	return false;
+}
+function buildCheckJsonPackages(ccuStdout) {
+	const data = extractJsonObject(ccuStdout);
+	if (!data || typeof data !== "object" || Array.isArray(data)) return [];
+	const packages = [];
+	for (const [name, rawValue] of Object.entries(data)) {
+		if (!rawValue || typeof rawValue !== "object" || Array.isArray(rawValue)) continue;
+		const raw = rawValue;
+		if (!isOutdated(raw)) continue;
+		const current = typeof raw.installed === "string" && raw.installed ? raw.installed : "";
+		const wanted = pickWanted(raw);
+		if (!current || !wanted) continue;
+		const entry = {
+			name,
+			current,
+			wanted,
+			dev: Boolean(raw.dev)
+		};
+		if (typeof raw.constraint === "string" && raw.constraint) entry.constraint = raw.constraint;
+		if (typeof raw.suggestedConstraint === "string" && raw.suggestedConstraint) entry.suggestedConstraint = raw.suggestedConstraint;
+		if (typeof raw.group === "string" && raw.group) entry.group = raw.group;
+		packages.push(entry);
+	}
+	packages.sort((a, b) => a.name.localeCompare(b.name));
+	return packages;
+}
+function buildCheckJsonPayload(input) {
+	const packages = buildCheckJsonPackages(input.ccuStdout);
+	return {
+		schemaVersion: 1,
+		command: "check",
+		setupDir: input.setupDir,
+		composerHome: input.composerHome,
+		checkedAt: input.checkedAt ?? (/* @__PURE__ */ new Date()).toISOString(),
+		upToDate: packages.length === 0,
+		packages
+	};
+}
 // src/application/prepare.ts
 function prepare(ctx) {
 	ensureSetupDir(ctx);
 	return syncManifest(ctx);
 }
 // src/application/handle-check.ts
-function handleCheck(ctx) {
-	prepare(ctx);
-	return runCcuCheck(ctx.setupDir);
+function handleCheck(ctx, format = "group") {
+	try {
+		prepare(ctx);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error(message);
+		return format === "json" ? 2 : 1;
+	}
+	if (format === "group") return runCcuCheck(ctx.setupDir);
+	let composerHome;
+	try {
+		composerHome = resolveComposerHome();
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error(message);
+		return 2;
+	}
+	const captured = captureCcuJson(ctx.setupDir);
+	if (captured.stderr) process.stderr.write(captured.stderr);
+	if (captured.status !== 0) return 3;
+	const payload = buildCheckJsonPayload({
+		setupDir: ctx.setupDir,
+		composerHome,
+		ccuStdout: captured.stdout
+	});
+	console.log(JSON.stringify(payload));
+	return 0;
 }
 // src/domain/install-spec.ts
 function toGlobalInstallSpec(name, constraint) {
@@ -522,11 +631,213 @@ function handleInstall(ctx) {
 		...specs
 	]);
 }
+// src/domain/build-list-json.ts
+function parseGlobalShowJson(stdout) {
+	const trimmed = stdout.trim();
+	if (!trimmed) return [];
+	let parsed;
+	try {
+		parsed = JSON.parse(trimmed);
+	} catch {
+		return [];
+	}
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return [];
+	const installed = parsed.installed;
+	if (!Array.isArray(installed)) return [];
+	const packages = [];
+	for (const row of installed) {
+		if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+		const name = row.name;
+		const version = row.version;
+		if (typeof name !== "string" || typeof version !== "string") continue;
+		packages.push({
+			name,
+			version
+		});
+	}
+	packages.sort((a, b) => a.name.localeCompare(b.name));
+	return packages;
+}
+function buildListJsonPayload(input) {
+	return {
+		schemaVersion: 1,
+		command: "list",
+		setupDir: input.setupDir,
+		composerHome: input.composerHome,
+		listedAt: input.listedAt ?? (/* @__PURE__ */ new Date()).toISOString(),
+		packages: parseGlobalShowJson(input.showStdout)
+	};
+}
 // src/application/handle-list.ts
-function handleList() {
-	const home = resolveComposerHome();
-	console.log(`COMPOSER_HOME=${home}`);
-	return runComposer(["global", "show"]);
+function handleList(ctx, format = "text") {
+	if (format === "text") {
+		const home = resolveComposerHome();
+		console.log(`COMPOSER_HOME=${home}`);
+		return runComposer(["global", "show"]);
+	}
+	let composerHome;
+	try {
+		composerHome = resolveComposerHome();
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error(message);
+		return 2;
+	}
+	const captured = captureComposer([
+		"global",
+		"show",
+		"--format=json"
+	]);
+	if (captured.stderr) process.stderr.write(captured.stderr);
+	if (captured.status !== 0) return 3;
+	const payload = buildListJsonPayload({
+		setupDir: ctx.setupDir,
+		composerHome,
+		showStdout: captured.stdout
+	});
+	console.log(JSON.stringify(payload));
+	return 0;
+}
+// src/domain/remove-policy.ts
+function evaluateRemovePolicy(input) {
+	if (input.name === "stein2nd/global-composer") return {
+		allowed: false,
+		reason: `Refusing to remove ${SELF_PACKAGE} via remove (use composer global remove separately if needed).`
+	};
+	const userSection = input.isDev ? input.userDeps.requireDev : input.userDeps.require;
+	if (Object.hasOwn(userSection, input.name)) return { allowed: true };
+	const upstreamSection = input.isDev ? input.upstreamRequireDev : input.upstreamRequire;
+	if (Object.hasOwn(upstreamSection, input.name)) return {
+		allowed: false,
+		reason: "Package is upstream-managed. Add an explicit user-deps entry or edit user-deps.json before remove."
+	};
+	const matSection = input.isDev ? input.materialized?.requireDev ?? {} : input.materialized?.require ?? {};
+	if (Object.hasOwn(matSection, input.name)) return { allowed: true };
+	return {
+		allowed: false,
+		reason: "Package is not in the effective manifest for this section."
+	};
+}
+function removeFromUserDeps(userDeps, name, isDev) {
+	const next = {
+		require: { ...userDeps.require },
+		requireDev: { ...userDeps.requireDev }
+	};
+	if (isDev) delete next.requireDev[name];
+	else delete next.require[name];
+	return next;
+}
+// src/domain/parse-subcommand-args.ts
+function parseUpgradeArgs(args) {
+	let isDev = false;
+	let toVersion;
+	const positional = [];
+	for (let i = 0; i < args.length; i += 1) {
+		const arg = args[i];
+		if (arg === "--dev") isDev = true;
+		else if (arg === "--to") {
+			const value = args[i + 1];
+			if (!value || value.startsWith("--")) return {
+				name: "",
+				isDev,
+				invalid: true
+			};
+			toVersion = value;
+			i += 1;
+		} else positional.push(arg);
+	}
+	if (positional.length !== 1) return {
+		name: "",
+		isDev,
+		toVersion,
+		invalid: true
+	};
+	return {
+		name: positional[0],
+		isDev,
+		toVersion,
+		invalid: false
+	};
+}
+function parseRemoveArgs(args) {
+	let isDev = false;
+	let keepGlobal = false;
+	const positional = [];
+	for (let i = 0; i < args.length; i += 1) {
+		const arg = args[i];
+		if (arg === "--dev") isDev = true;
+		else if (arg === "--keep-global") keepGlobal = true;
+		else positional.push(arg);
+	}
+	if (positional.length !== 1) return {
+		name: "",
+		isDev,
+		keepGlobal,
+		invalid: true
+	};
+	return {
+		name: positional[0],
+		isDev,
+		keepGlobal,
+		invalid: false
+	};
+}
+// src/application/handle-remove.ts
+function handleRemove(ctx, args) {
+	const parsed = parseRemoveArgs(args);
+	if (parsed.invalid || !isComposerPackageName(parsed.name)) {
+		console.error("Usage: global-composer remove <vendor/package> [--dev] [--keep-global]");
+		return 1;
+	}
+	try {
+		ensureSetupDir(ctx);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error(message);
+		return 2;
+	}
+	const upstream = readJson(ctx.upstreamComposerPath);
+	const userDeps = readUserDeps(ctx);
+	const materialized = readMaterialized(ctx.materializedComposerPath);
+	const policy = evaluateRemovePolicy({
+		name: parsed.name,
+		isDev: parsed.isDev,
+		upstreamRequire: readConstraintMap(upstream?.require),
+		upstreamRequireDev: readConstraintMap(upstream?.["require-dev"]),
+		userDeps,
+		materialized
+	});
+	if (!policy.allowed) {
+		console.error(policy.reason ?? "Remove not allowed.");
+		return 1;
+	}
+	const nextUserDeps = removeFromUserDeps(userDeps, parsed.name, parsed.isDev);
+	try {
+		writeUserDeps(ctx, nextUserDeps);
+		syncManifest(ctx);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error(message);
+		return 2;
+	}
+	const actions = ["user-deps", "manifest"];
+	if (!parsed.keepGlobal) {
+		const result = captureComposer([
+			"global",
+			"remove",
+			parsed.name,
+			"--no-interaction"
+		]);
+		if (result.status !== 0) {
+			const message = result.stderr.trim() || "composer global remove failed.";
+			if (!/not found|is not installed/i.test(message)) {
+				console.error(message);
+				return 3;
+			}
+		} else actions.push("global");
+	}
+	console.log(`Removed ${parsed.name} (${actions.join(", ")}).`);
+	return 0;
 }
 // src/application/handle-sync.ts
 function handleSync(ctx, dryRun) {
@@ -562,35 +873,6 @@ function applyCcuUpdates(current, updates) {
 		requireDev
 	};
 }
-// src/domain/parse-ccu-json.ts
-function extractJsonObject(text) {
-	const start = text.indexOf("{");
-	const end = text.lastIndexOf("}");
-	if (start === -1 || end === -1 || end <= start) return null;
-	try {
-		return JSON.parse(text.slice(start, end + 1));
-	} catch {
-		return null;
-	}
-}
-function parseCcuJson(stdout) {
-	const data = extractJsonObject(stdout);
-	if (!data || typeof data !== "object" || Array.isArray(data)) return [];
-	const updates = [];
-	for (const [pkg, raw] of Object.entries(data)) {
-		if (!raw || typeof raw !== "object") continue;
-		updates.push({
-			package: pkg,
-			constraint: typeof raw.constraint === "string" ? raw.constraint : "",
-			installed: typeof raw.installed === "string" ? raw.installed : void 0,
-			dev: Boolean(raw.dev),
-			inRange: raw.inRange ?? null,
-			latest: raw.latest ?? null,
-			suggestedConstraint: typeof raw.suggestedConstraint === "string" ? raw.suggestedConstraint : void 0
-		});
-	}
-	return updates;
-}
 // src/application/handle-update.ts
 function handleUpdate(ctx) {
 	prepare(ctx);
@@ -614,15 +896,167 @@ function handleUpdate(ctx) {
 	if (captured.stdout.trim()) process.stdout.write(captured.stdout.endsWith("\n") ? captured.stdout : `${captured.stdout}\n`);
 	return 0;
 }
+// src/domain/resolve-upgrade-target.ts
+function pickConcrete(update) {
+	if (typeof update.inRange === "string" && update.inRange) return update.inRange;
+	if (typeof update.latest === "string" && update.latest) return update.latest;
+}
+function upgradeTargetFromExplicitVersion(name, explicitTo, registryOk) {
+	if (!registryOk) return {
+		ok: false,
+		code: 4,
+		message: `Cannot resolve ${name}@${explicitTo} on the registry.`
+	};
+	return {
+		ok: true,
+		concrete: explicitTo,
+		suggestedConstraint: `^${explicitTo}`
+	};
+}
+function upgradeTargetFromCcu(name, updates) {
+	const update = updates.find((entry) => entry.package === name);
+	if (!update) return {
+		ok: false,
+		code: 1,
+		message: `No upgrade candidate for ${name} (already up to date or not managed in check).`
+	};
+	const concrete = pickConcrete(update);
+	if (!concrete) return {
+		ok: false,
+		code: 4,
+		message: `No upgrade version resolved for ${name}.`
+	};
+	return {
+		ok: true,
+		concrete,
+		suggestedConstraint: typeof update.suggestedConstraint === "string" && update.suggestedConstraint ? update.suggestedConstraint : `^${concrete}`
+	};
+}
+// src/application/handle-upgrade.ts
+function handleUpgrade(ctx, args) {
+	const parsed = parseUpgradeArgs(args);
+	if (parsed.invalid || !isComposerPackageName(parsed.name)) {
+		console.error("Usage: global-composer upgrade <vendor/package> [--to <semver>] [--dev]");
+		return 1;
+	}
+	try {
+		prepare(ctx);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error(message);
+		return 2;
+	}
+	const materialized = readMaterialized(ctx.materializedComposerPath) ?? {
+		require: { ["php"]: ">=8.3" },
+		requireDev: {}
+	};
+	const section = parsed.isDev ? materialized.requireDev : materialized.require;
+	if (!Object.hasOwn(section, parsed.name)) {
+		console.error(`${parsed.name} is not in materialized ${parsed.isDev ? "require-dev" : "require"} (manifest not managed).`);
+		return 1;
+	}
+	let resolved;
+	if (parsed.toVersion) {
+		const registry = captureComposer([
+			"show",
+			`${parsed.name}:${parsed.toVersion}`,
+			"--format=json"
+		]);
+		resolved = upgradeTargetFromExplicitVersion(parsed.name, parsed.toVersion, registry.status === 0);
+	} else {
+		const captured = captureCcuJson(ctx.setupDir);
+		if (captured.stderr) process.stderr.write(captured.stderr);
+		if (captured.status !== 0) {
+			console.error(captured.stderr.trim() || "CCU check-updates failed.");
+			return 3;
+		}
+		resolved = upgradeTargetFromCcu(parsed.name, parseCcuJson(captured.stdout));
+	}
+	if (!resolved.ok) {
+		console.error(resolved.message);
+		return resolved.code;
+	}
+	const nextRequire = { ...materialized.require };
+	const nextRequireDev = { ...materialized.requireDev };
+	if (parsed.isDev) nextRequireDev[parsed.name] = resolved.suggestedConstraint;
+	else nextRequire[parsed.name] = resolved.suggestedConstraint;
+	nextRequire["php"] = PHP_CONSTRAINT;
+	const next = {
+		name: MATERIALIZED_NAME,
+		description: MATERIALIZED_DESCRIPTION,
+		require: nextRequire,
+		requireDev: nextRequireDev
+	};
+	try {
+		writeJson(ctx.materializedComposerPath, toComposerJson(next));
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error(message);
+		return 2;
+	}
+	const userDeps = readUserDeps(ctx);
+	const userSection = parsed.isDev ? userDeps.requireDev : userDeps.require;
+	if (Object.hasOwn(userSection, parsed.name)) {
+		const nextUserDeps = {
+			require: { ...userDeps.require },
+			requireDev: { ...userDeps.requireDev }
+		};
+		if (parsed.isDev) nextUserDeps.requireDev[parsed.name] = resolved.suggestedConstraint;
+		else nextUserDeps.require[parsed.name] = resolved.suggestedConstraint;
+		try {
+			writeUserDeps(ctx, nextUserDeps);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			console.error(message);
+			return 2;
+		}
+	}
+	if (allowCcuPlugin() !== 0) return 3;
+	if (runComposer([
+		"global",
+		"require",
+		"--",
+		toGlobalInstallSpec(parsed.name, resolved.suggestedConstraint)
+	]) !== 0) return 3;
+	console.log(`Upgraded ${parsed.name} to ${resolved.concrete} (manifest + global).`);
+	return 0;
+}
+// src/domain/parse-format-arg.ts
+function parseFormatArg(restArgs, { allowed, defaultFormat, flag = "--format" }) {
+	let format = defaultFormat;
+	const extras = [];
+	for (let i = 0; i < restArgs.length; i += 1) {
+		const arg = restArgs[i];
+		if (arg === flag) {
+			const value = restArgs[i + 1];
+			if (value === void 0 || !allowed.includes(value)) return {
+				format: null,
+				invalid: true
+			};
+			format = value;
+			i += 1;
+		} else extras.push(arg);
+	}
+	if (extras.length > 0) return {
+		format: null,
+		invalid: true
+	};
+	return {
+		format,
+		invalid: false
+	};
+}
 // src/cli/usage.ts
-var USAGE = `Usage: global-composer <check|update|install|sync|add|list>
+var USAGE = `Usage: global-composer <check|update|install|sync|add|list|upgrade|remove>
 
-  check    Check for available updates (composer check-updates --dry-run)
-  update   Update version constraints in composer.json (ccu)
-  install  Install require into the Composer global project
-  sync     Merge upstream + user-deps into materialized composer.json
-  add      Add a package to user-deps.json (optional: --dev)
+  check     Check for available updates (composer check-updates --dry-run)
+  update    Update version constraints in composer.json (ccu)
+  install   Install require into the Composer global project
+  sync      Merge upstream + user-deps into materialized composer.json
+  add       Add a package to user-deps.json (optional: --dev)
   list     List packages in the Composer global project (composer global show)
+  upgrade   Upgrade a single package in manifest and Composer global
+  remove    Remove a package from user-deps, sync, and composer global
 `;
 function printUsage() {
 	console.error(USAGE);
@@ -630,47 +1064,59 @@ function printUsage() {
 // src/cli/run.ts
 function runMain(argv) {
 	const [subcommand, ...rest] = argv;
+	const ctx = resolveSetupContext(resolvePackageRoot());
 	try {
-		if (subcommand === "list") {
-			if (rest.length > 0) {
+		if (subcommand === "check") {
+			const parsed = parseFormatArg(rest, {
+				allowed: ["group", "json"],
+				defaultFormat: "group"
+			});
+			if (parsed.invalid) {
 				printUsage();
 				return 1;
 			}
-			return handleList();
+			return handleCheck(ctx, parsed.format);
+		}
+		if (subcommand === "list") {
+			const parsed = parseFormatArg(rest, {
+				allowed: ["text", "json"],
+				defaultFormat: "text"
+			});
+			if (parsed.invalid) {
+				printUsage();
+				return 1;
+			}
+			return handleList(ctx, parsed.format);
 		}
 		switch (subcommand) {
-			case "check":
-				if (rest.length > 0) {
-					printUsage();
-					return 1;
-				}
-				return handleCheck(resolveSetupContext(resolvePackageRoot()));
 			case "update":
 				if (rest.length > 0) {
 					printUsage();
 					return 1;
 				}
-				return handleUpdate(resolveSetupContext(resolvePackageRoot()));
+				return handleUpdate(ctx);
 			case "install":
 				if (rest.length > 0) {
 					printUsage();
 					return 1;
 				}
-				return handleInstall(resolveSetupContext(resolvePackageRoot()));
+				return handleInstall(ctx);
 			case "sync":
 				if (rest.some((arg) => arg !== "--dry-run")) {
 					printUsage();
 					return 1;
 				}
-				return handleSync(resolveSetupContext(resolvePackageRoot()), rest.includes("--dry-run"));
+				return handleSync(ctx, rest.includes("--dry-run"));
 			case "add": {
 				const positional = rest.filter((arg) => arg !== "--dev");
 				if (positional.length !== 1 || !parseAddSpec(positional[0]).valid) {
 					printUsage();
 					return 1;
 				}
-				return handleAdd(resolveSetupContext(resolvePackageRoot()), rest);
+				return handleAdd(ctx, rest);
 			}
+			case "upgrade": return handleUpgrade(ctx, rest);
+			case "remove": return handleRemove(ctx, rest);
 			default:
 				printUsage();
 				return 1;

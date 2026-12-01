@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "command": "check",
+  "setupDir": "/tmp/example/global-composer/setup",
+  "composerHome": "/tmp/example/.composer",
+  "checkedAt": "2026-12-01T00:00:00.000Z",
+  "upToDate": false,
+  "packages": [
+    {
+      "name": "friendsofphp/php-cs-fixer",
+      "current": "3.64.0",
+      "wanted": "3.95.0",
+      "constraint": "^3.64",
+      "suggestedConstraint": "^3.95",
+      "dev": false,
+      "group": "minor"
+    }
+  ]
+}

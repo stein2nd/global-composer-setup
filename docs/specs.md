@@ -3,7 +3,7 @@
 仕様ドキュメントへの導線です。
 姉妹 [Global npm Package Setup](https://github.com/stein2nd/global-npm-setup) の `docs/` (2026-08-15確定) を踏襲した **Composer 版リファレンス実装** です。
 
-## シリーズ位置付け
+## シリーズ位置付け `{@specs:s-h001}`
 
 本プロジェクトは **Global Package Setup** シリーズの Composer 実装です。
 
@@ -23,12 +23,12 @@
 * OS を問わず、同じサブコマンド体系で鮮度を管理する。
 * 仕様は `docs/` を正本とする。改修草案や進行記録は `docsMod/` に置く ([modification.md](../docsMod/modification.md)、[status.md](../docsMod/status.md)、[test-results.md](../docsMod/test-results.md))。完了分は [archive/](./archive/) に退避する。
 
-## 設計方針
+## 設計方針 `{@specs:s-h002}`
 
 姉妹 v2.2の振る舞い契約 (サブコマンド、overlay マージ、C 型 install、`list`) を、Composer 語彙に写して最初から採用します。
 このリポジトリに v1シェル時代はないため、機能世代は「姉妹 v2.2相当」、公開バージョンは Packagist 初回を **v1.0.0** とします。
 
-### FOP + Clean Coding
+### FOP + Clean Coding `{@specs:s-fop-clean-coding}`
 
 **FOP (関数型オブジェクト指向プログラミング)** を採用します。
 
@@ -44,7 +44,7 @@
 * エラーは黙殺せず、exit code と stderr の契約を守る。
 * コメントは「なぜ」を書く。仕様の重複コピーは仕様書側に置く。
 
-### Clean Architecture の部分借用
+### Clean Architecture の部分借用 `{@specs:s-clean-architecture}`
 
 **フルセットの Clean Architecture は採用しません。**
 CLUI ユーティリティに、Entity / UseCase / Controller / Presenter / Gateway のクラス一式と DI コンテナは過剰です。
@@ -65,7 +65,7 @@ flowchart TD
 | I/O をアダプタに寄せ、テストで差し替えやすくする | リポジトリインターフェースの量産 |
 | 依存は内側 (domain) に向かわせる | DI コンテナ、フレームワーク非依存のための過剰なポート |
 
-### ビルドツール: Vite
+### ビルドツール: Vite `{@specs:s-vite}`
 
 ソースは TypeScript を基本とし、**Vite** で Node.js 向けにビルドします。
 
@@ -78,7 +78,7 @@ flowchart TD
 
 プラグインの選定 (shebang 付与、外部依存のバンドル範囲) は実装時に決めます。
 
-### アプリケーション類型: CLUI
+### アプリケーション類型: CLUI `{@specs:s-clui}`
 
 本ツールは **CLUI (Command Line User Interface) ユーティリティ** です。
 
@@ -87,7 +87,7 @@ flowchart TD
 * [Composer Check Updates](https://github.com/webworkerJoshua/composer-check-updates) の対話 picker は使わない。`check` / `update` は非対話フラグで呼ぶ。
 * ユーザー向けの操作感は、シリーズ内でコマンド名だけが異なる同型を目指す。
 
-### ランタイムと外部ツール
+### ランタイムと外部ツール `{@specs:s-h007}`
 
 | ランタイム / ツール | 要求 | 根拠 |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ flowchart TD
 
 CLUI は Node.js 上で動き、PHP / Composer / CCU を **アダプタ経由の子プロセス** として呼びます。
 
-### グローバル環境
+### グローバル環境 `{@specs:s-h008}`
 
 実インストール先は **Composer global project** (`COMPOSER_HOME`) です。
 
@@ -112,7 +112,7 @@ CLUI は Node.js 上で動き、PHP / Composer / CCU を **アダプタ経由の
 overlay の管理ファイルを Composer の global `composer.json` に混ぜません。
 `COMPOSER_HOME` の実体は Composer に問い合わせます (`composer global config home`)。
 
-## ドキュメント命名規則
+## ドキュメント命名規則 `{@specs:s-h009}`
 
 * **ファイル名:** ASCII のみ (英数字、ハイフン)。日本語やスペースは使わない。
 * **タイトル:** 各ファイルの1行目に `# Global Composer Package Setup - …` 形式で記載する。
@@ -120,13 +120,14 @@ overlay の管理ファイルを Composer の global `composer.json` に混ぜ�
 姉妹の `npm-publish.md` に相当する配布仕様は、本プロジェクトでは **[packagist-publish.md](./packagist-publish.md)** とします。
 GitHub の tag / Release を Packagist がクロールする流れに合わせるためです。
 
-## 仕様書一覧
+## 仕様書一覧 `{@specs:s-h010}`
 
 | ファイル | 概要 |
 | --- | --- |
 | [usage.md](./usage.md) | 使い方 (鮮度管理、`check`、`update`、`install`、`add`、`sync`、`list`) |
 | [naming.md](./naming.md) | 命名 (シリーズ、`global-composer-setup`、`stein2nd/global-composer`、`global-composer`) |
 | [cli.md](./cli.md) | CLUI サブコマンドとレイヤ分担 |
+| [cli-json.md](./cli-json.md) | `check` / `list` の `--format json` ABI (mod-s-clui 草案) |
 | [cli-list.md](./cli-list.md) | `list` サブコマンド (`composer global show`) の詳細仕様 |
 | [install.md](./install.md) | install 方式 C 型 (列挙 → 明示 `composer global require` / `composer global install`) と CCU 整合 |
 | [layout.md](./layout.md) | overlay manifest、`$SETUP_DIR`、`$COMPOSER_HOME`、Vite 前提のリポジトリ構成 |
@@ -136,7 +137,7 @@ GitHub の tag / Release を Packagist がクロールする流れに合わせ�
 | [license.md](./license.md) | ライセンス GPL-3.0-or-later |
 | [packagist-publish.md](./packagist-publish.md) | Packagist 公開 (`stein2nd` vendor、tag / Release) |
 
-## 姉妹との対応
+## 姉妹との対応 `{@specs:s-h011}`
 
 | 姉妹 (npm) | 本プロジェクト (Composer) |
 | --- | --- |
@@ -154,7 +155,7 @@ GitHub の tag / Release を Packagist がクロールする流れに合わせ�
 
 管理モデル (upstream + user overlay → effective manifest) と6サブコマンドの意味論は、姉妹をそのまま継承します。
 
-## 進行管理
+## 進行管理 `{@specs:s-h012}`
 
 | 種別 | 場所 |
 | --- | --- |
@@ -162,12 +163,12 @@ GitHub の tag / Release を Packagist がクロールする流れに合わせ�
 | 改修草案・進行記録 | [docsMod/](../docsMod/) (`modification.md` / `status.md` / `test-results.md`) |
 | アーカイブ | [archive/](./archive/) |
 
-### 仕様書のライフサイクル
+### 仕様書のライフサイクル `{@specs:s-h013}`
 
 1. **草案:** 仕様改変は `docsMod/` で書き、タスクは [modification.md](../docsMod/modification.md) で管理する。
 2. **確定:** 確定版を `docs/` に移す。差し替え前の旧版は `docs/archive/` に freeze する。
 3. **完了:** initiative 用の `docsMod/modification.md` / `docsMod/status.md` を archive に退避できる。
 
-## ステータス
+## ステータス `{@specs:s-h014}`
 
 **確定:** 2026-11-26に仕様正本を `docs/` に移行。`docsMod/` は進行記録と今後の仕様改変用に残す。姉妹 [global-npm-setup](https://github.com/stein2nd/global-npm-setup) の `docs/` を踏襲。

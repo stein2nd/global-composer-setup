@@ -5,7 +5,7 @@
 マージ規則は **ドメインの純関数** として固定します。FOP / Vite 実装でも入出力契約は変えません。
 姉妹 [overlay-manifest.md](https://github.com/stein2nd/global-npm-setup/blob/main/docs/overlay-manifest.md) の優先順位を、Composer 語彙 (`require` / `require-dev`) に写します。
 
-## 背景
+## 背景 `{@overlay-manifest:s-h001}`
 
 姉妹 npm 実装の v2.0.x は方式 A (パッケージ同梱のみ) でした。v2.1で方式 B に移行しています。
 本プロジェクトは最初から方式 B を採り、次を同時に満たします。
@@ -15,7 +15,7 @@
 * upstream 更新時、利用側が未 update の upstream 管理パッケージは新 constraint に追従する。
 * 勤務先のみ別 pkg 集合にしたい要件に対応する。
 
-## 決定事項サマリー
+## 決定事項サマリー `{@overlay-manifest:s-h002}`
 
 | 項目 | 決定 |
 | --- | --- |
@@ -31,7 +31,7 @@
 | `add` の constraint 省略 | オンライン: Packagist / `composer show --available` → `^x.y.z`。オフライン: `*` にフォールバック。 |
 | 内部設計 | マージは domain 純関数。I/O は adapters。フルセット Clean Architecture は使わない。 |
 
-## アーキテクチャー全体像
+## アーキテクチャー全体像 `{@overlay-manifest:s-h003}`
 
 ```mermaid
 flowchart TB
@@ -69,7 +69,7 @@ flowchart TB
   INSTALL --> G_PKG
 ```
 
-### マニフェストレイヤの役割
+### マニフェストレイヤの役割 `{@overlay-manifest:s-h004}`
 
 | レイヤ | パス | 更新者 | 用途 |
 | --- | --- | --- | --- |
@@ -80,16 +80,16 @@ flowchart TB
 
 `packageRoot` は CLUI が属する `stein2nd/global-composer` のインストール先です。
 
-## パス解決
+## パス解決 `{@overlay-manifest:s-h005}`
 
-### デフォルト `SETUP_DIR`
+### デフォルト `SETUP_DIR` `{@overlay-manifest:s-setupdir}`
 
 | OS | デフォルト |
 | --- | --- |
 | macOS、Linux | `~/.config/global-composer` |
 | Windows 11 | `%APPDATA%\global-composer` (`process.env.APPDATA`、未設定時は `%USERPROFILE%\AppData\Roaming\global-composer`) |
 
-### 解決式
+### 解決式 `{@overlay-manifest:s-h007}`
 
 ```ts
 const setupDir = path.resolve(
@@ -102,9 +102,9 @@ const setupDir = path.resolve(
 `GLOBAL_COMPOSER_SETUP_DIR` 未設定時も overlay が有効です。
 `$SETUP_DIR` を `$COMPOSER_HOME` のデフォルトにしてはいけません。
 
-## ファイル構成
+## ファイル構成 `{@overlay-manifest:s-h008}`
 
-### `$SETUP_DIR` 一覧
+### `$SETUP_DIR` 一覧 `{@overlay-manifest:s-setupdir-2}`
 
 ```
 ~/.config/global-composer/     # または GLOBAL_COMPOSER_SETUP_DIR
@@ -113,7 +113,7 @@ const setupDir = path.resolve(
 └── .upstream-meta.json        # 同期メタ (Git 管理外、ユーザー環境のみ)
 ```
 
-### `user-deps.json`
+### `user-deps.json` `{@overlay-manifest:s-user-deps-json}`
 
 ```json
 {
@@ -131,7 +131,7 @@ const setupDir = path.resolve(
 * upstream に存在するパッケージ名でも `require` に書けば、**ピン留め** (最優先)。
 * 姉妹の `dependencies` / `devDependencies` は使わない。読み込み時に別名を受け付けるかは実装詳細 (デフォルトは受け付けない)。
 
-### `.upstream-meta.json`
+### `.upstream-meta.json` `{@overlay-manifest:s-upstream-meta-json}`
 
 ```json
 {
@@ -156,7 +156,7 @@ const setupDir = path.resolve(
 * `userDeps`: 前回同期時の `user-deps.json` のコピー (`require-dev` の CCU 済み判定に使用)。
 * upstream の `require-dev` は記録しない。
 
-### 実効 `composer.json`
+### 実効 `composer.json` `{@overlay-manifest:s-composer-json}`
 
 ```json
 {
@@ -171,14 +171,14 @@ const setupDir = path.resolve(
 
 `name` は固定値 `global-composer/user-manifest` です。Composer の `vendor/package` 正規表現を満たし、CCU が読める最小構成とします。
 
-## `syncManifest()`: マージ仕様
+## `syncManifest()`: マージ仕様 `{@overlay-manifest:s-syncmanifest}`
 
 `check`、`update`、`install`、`sync`、`add` (sync 実行時) の前に呼びます。
 初回は `SETUP_DIR` を作成し、空の `user-deps.json` を bootstrap します。
 
 `mergeRequire` / `mergeRequireDev` は引数のオブジェクトだけを見て、新しいオブジェクトを返します (I/O なし)。
 
-### `require` の優先順位 (高い順)
+### `require` の優先順位 (高い順) `{@overlay-manifest:s-require}`
 
 1. `user-deps.json` の `require` にキーがある → その constraint (ピン留め)
 2. 実効 `composer.json` の値が前回 upstream と異なる → `global-composer update` 済みとみなし維持
@@ -186,7 +186,7 @@ const setupDir = path.resolve(
 
 `php` は例外で、常に `>=8.3` を採用します (ランタイム契約)。
 
-### `require` マージ手順
+### `require` マージ手順 `{@overlay-manifest:s-require-2}`
 
 **フェーズ1: upstream 管理パッケージ**
 
@@ -229,7 +229,7 @@ for (name, constraint) in current.require:
   merged[name] = constraint   // ユーザー追加分のみ → 維持
 ```
 
-### `require-dev` マージ (B 案)
+### `require-dev` マージ (B 案) `{@overlay-manifest:s-require-dev-b}`
 
 upstream `require-dev` は参照しません。`user-deps.json` の `require-dev` のみが入力源です。
 
@@ -244,7 +244,7 @@ upstream `require-dev` は参照しません。`user-deps.json` の `require-dev
 * `current.require-dev` にのみ存在し `user-deps` にないキー → 維持 (移行期間の救済)。
 * `user-deps` から削除されたキー → 実効 `composer.json` からも削除。
 
-### sync 後の meta 更新
+### sync 後の meta 更新 `{@overlay-manifest:s-sync-meta}`
 
 ```
 meta = {
@@ -259,14 +259,14 @@ meta = {
 
 upstream の `version` フィールドは通常ありません。`upstreamVersion` はインストール済み `stein2nd/global-composer` の版、または `composer.json` extra で渡す値を使います。実装時に adapters が解決します。
 
-### `--dry-run`
+### `--dry-run` `{@overlay-manifest:s-dry-run}`
 
 `global-composer sync --dry-run` はファイルを書き込まず、追加、更新、削除の差分を stderr に表示します。
 dry-run でもマージ純関数は同じ入力で走らせ、ファイルへの書き込みだけ行いません。
 
-## CLUI サブコマンド
+## CLUI サブコマンド `{@overlay-manifest:s-clui}`
 
-### 一覧
+### 一覧 `{@overlay-manifest:s-h020}`
 
 ```
 global-composer <check|update|install|sync|add|list>
@@ -284,7 +284,7 @@ global-composer <check|update|install|sync|add|list>
 `check`、`update` は実効 `composer.json` の `require` と `require-dev` の両方を CCU が読みます。
 `install` は `require` のみとします (`require-dev` は global install しない)。
 
-### `global-composer add <vendor/pkg>[:constraint] [--dev]`
+### `global-composer add <vendor/pkg>[:constraint] [--dev]` `{@overlay-manifest:s-h021}`
 
 | 引数 | 内容 |
 | --- | --- |
@@ -322,7 +322,7 @@ function resolveDefaultConstraint(packageName: string): string {
 * `add` 完了後に `syncManifest()` を実行する。自動 `install` はしない。
 * `vendor/package` 形式でない名前は usage → `exit 1`。
 
-### usage
+### usage `{@overlay-manifest:s-usage}`
 
 ```
 Usage: global-composer <check|update|install|sync|add|list>
@@ -335,12 +335,12 @@ Usage: global-composer <check|update|install|sync|add|list>
   list     List packages in the Composer global project (composer global show)
 ```
 
-## サブコマンド実行フロー
+## サブコマンド実行フロー `{@overlay-manifest:s-h023}`
 
 CLUI エントリは `resolveSetupContext()` でパスを解決し、サブコマンドごとに下記フローに分岐します。
 この流れは application 関数の呼び出し順として維持します。
 
-### 全体分岐
+### 全体分岐 `{@overlay-manifest:s-h024}`
 
 ```mermaid
 flowchart TD
@@ -364,7 +364,7 @@ flowchart TD
   FLOW_LIST[COMPOSER_HOME 表示 + composer global show]
 ```
 
-### 共通: `prepare()`
+### 共通: `prepare()` `{@overlay-manifest:s-prepare}`
 
 `check`、`update`、`install` が呼ぶ共通前処理です。
 
@@ -391,7 +391,7 @@ sequenceDiagram
   S-->>CLI: { changed, report }
 ```
 
-### `check`、`update`
+### `check`、`update` `{@overlay-manifest:s-check-update}`
 
 ```mermaid
 sequenceDiagram
@@ -419,7 +419,7 @@ sequenceDiagram
 * `update` は実効 `composer.json` のみ変更する。`user-deps.json` と upstream 正本は変更しない。
 * `update` は `composer global update` を呼ばない。
 
-### `install`
+### `install` `{@overlay-manifest:s-install}`
 
 ```mermaid
 sequenceDiagram
@@ -442,7 +442,7 @@ sequenceDiagram
 
 * platform 以外の `require` が空のときは `No packages to install.` で `exit code: 1`。
 
-### `sync`、`sync --dry-run`
+### `sync`、`sync --dry-run` `{@overlay-manifest:s-sync-sync-dry-run}`
 
 ```mermaid
 sequenceDiagram
@@ -466,7 +466,7 @@ sequenceDiagram
 
 * `sync` 単体では CCU、`composer global` は呼ばない。
 
-### `add`
+### `add` `{@overlay-manifest:s-add}`
 
 ```mermaid
 sequenceDiagram
@@ -499,7 +499,7 @@ sequenceDiagram
 * 既存キーがある場合はオーバーライト (ピン変更)。
 * `add` 後の自動 `install` は行わない。ユーザーが `global-composer install` を実行する。
 
-### 定番フロー (ユーザー操作)
+### 定番フロー (ユーザー操作) `{@overlay-manifest:s-h030}`
 
 ```mermaid
 sequenceDiagram
@@ -520,7 +520,7 @@ sequenceDiagram
   Note over CLI: prepare 内 sync で<br/>未 update 分が新 constraint に追従
 ```
 
-## モジュール分割
+## モジュール分割 `{@overlay-manifest:s-h031}`
 
 | 置き場 | レイヤ |
 | --- | --- |
@@ -532,9 +532,9 @@ sequenceDiagram
 Entity / Repository / Presenter クラスは置きません。
 テストは domain 純関数を優先してユニット化し、adapters は必要なら差し替えます。
 
-## 利用フロー
+## 利用フロー `{@overlay-manifest:s-h032}`
 
-### 初回セットアップ
+### 初回セットアップ `{@overlay-manifest:s-h033}`
 
 ```sh
 composer global require stein2nd/global-composer
@@ -542,7 +542,7 @@ global-composer add friendsofphp/php-cs-fixer:^3.64
 global-composer install
 ```
 
-### upstream 更新後
+### upstream 更新後 `{@overlay-manifest:s-upstream}`
 
 ```sh
 composer global update stein2nd/global-composer
@@ -551,15 +551,15 @@ global-composer update
 global-composer install
 ```
 
-### ピン留め
+### ピン留め `{@overlay-manifest:s-h035}`
 
 `user-deps.json` の `require` に upstream パッケージ名を書くと、upstream 更新後もその constraint を維持します。
 
-## テスト計画
+## テスト計画 `{@overlay-manifest:s-h036}`
 
 domain 純関数は I/O なしで検証します。ID と期待は姉妹 SYNC-01〜10に対応します。
 
-### マージ (純関数ユニット)
+### マージ (純関数ユニット) `{@overlay-manifest:s-h037}`
 
 | ID | 観点 | 期待 |
 | --- | --- | --- |
@@ -575,7 +575,7 @@ domain 純関数は I/O なしで検証します。ID と期待は姉妹 SYNC-01
 | SYNC-10 | require-dev の CCU update 済み | 実効 `composer.json` 維持 |
 | SYNC-11 | `php` | 常に `>=8.3`。user-deps より優先 |
 
-### constraint 解決
+### constraint 解決 `{@overlay-manifest:s-constraint}`
 
 | ID | 観点 | 期待 |
 | --- | --- | --- |
@@ -583,22 +583,22 @@ domain 純関数は I/O なしで検証します。ID と期待は姉妹 SYNC-01
 | RANGE-02 | 取得失敗 (オフライン等) | `*` を返し warning を stderr |
 | RANGE-03 | `vendor/package` 形式でない | usage → `exit 1` |
 
-### 仕様準拠
+### 仕様準拠 `{@overlay-manifest:s-h039}`
 
 CLI-08、LAY-10、CLI-07、CLI-13〜15、LAY-11〜12、CLI-20〜23を姉妹に合わせて置く。
 ソースパスが `src/` ですので、静的確認の対象ファイルはそこに置く。
 
-### E2E (`.sandbox/`)
+### E2E (`.sandbox/`) `{@overlay-manifest:s-e2e-sandbox}`
 
 `GLOBAL_COMPOSER_SETUP_DIR=.sandbox/setup` で `sync` → `install` の一連動作を検証します。
 E2E の `COMPOSER_HOME` もサンドボックスに向けることを推奨します。
 
-## 関連ドキュメント
+## 関連ドキュメント `{@overlay-manifest:s-h041}`
 
 * [layout.md](./layout.md): `$SETUP_DIR` とソース配置
 * [cli.md](./cli.md): サブコマンド契約
 * [specs.md](./specs.md): FOP と部分的 Clean Architecture
 
-## ステータス
+## ステータス `{@overlay-manifest:s-h042}`
 
 **草案:** 2026-08-15。姉妹 [overlay-manifest.md](https://github.com/stein2nd/global-npm-setup/blob/main/docs/overlay-manifest.md) を踏襲。

@@ -9,7 +9,7 @@
 
 内部の FOP / Vite 実装があっても、このページの操作契約は維持します。
 
-## 何を管理しているか
+## 何を管理しているか `{@usage:s-h001}`
 
 一覧は次の2ヵ所に分かれます。
 
@@ -23,7 +23,7 @@
 
 `$SETUP_DIR` は宣言の置き場、`$COMPOSER_HOME` は実環境です。混ぜません。
 
-## コマンドと鮮度への役割
+## コマンドと鮮度への役割 `{@usage:s-h002}`
 
 | コマンド | 主な役割 (鮮度の観点) | Composer 側の主な実体 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@
 | `sync` | upstream + 追加分をマージし、実効 `composer.json` を **再生成** | なし (マージのみ) |
 | `list` | 実際の global project を **確認** | `composer global show` |
 
-### 定番フロー: `check` → `update` → `install`
+### 定番フロー: `check` → `update` → `install` `{@usage:s-check-update-install}`
 
 ```sh
 global-composer check
@@ -54,7 +54,7 @@ global-composer install
 `install` だけでは constraint は上がりません。`update` だけでは global 環境は変わりません。
 鮮度を保つには、通常は3つをこの順で使います。
 
-### `add`: 追加分の登録
+### `add`: 追加分の登録 `{@usage:s-add}`
 
 利用側だけが使いたいパッケージを **追加分** として登録します。
 
@@ -72,7 +72,7 @@ global-composer add phpunit/phpunit --dev    # require-dev (CCU 対象、install
 
 追加分の **初回登録** に使います。すでに一覧にあるパッケージの constraint を CCU で上げるのは `update` の仕事です。
 
-### `sync`: 実効 `composer.json` の再生成
+### `sync`: 実効 `composer.json` の再生成 `{@usage:s-sync-composer-json}`
 
 upstream 正本と `user-deps.json` をマージし、実効 `composer.json` を作り直します。
 
@@ -89,7 +89,7 @@ global-composer sync --dry-run   # 書き込みなしで差分だけ表示
 
 `sync` 単体では CCU も `composer global install` も走りません。**一覧の合成** だけです。
 
-### `list`: global 環境の確認
+### `list`: global 環境の確認 `{@usage:s-list-global}`
 
 実際に Composer global project に入っているパッケージを、`composer global show` と同じ形式で表示します。
 
@@ -121,7 +121,7 @@ webworkerjoshua/composer-check-updates 1.x.x Interactive dependency update check
 
 実効 `composer.json` に書いてある内容と global 実体を **突き合わせたい** ときは、`list` で実態を確認してから `check` や `sync --dry-run` を使います。
 
-## 毎回、明示的に `sync` を実行する必要があるか
+## 毎回、明示的に `sync` を実行する必要があるか `{@usage:s-sync}`
 
 **通常は不要です。**
 
@@ -148,17 +148,17 @@ global-composer install
 
 `composer global update stein2nd/global-composer` だけ実行して CLI をまだ触っていない場合も、次の `check` (など) のときに自動 sync されるため、必ずしも `sync` 単体実行はいりません。
 
-## upstream 管理分と追加分の衝突
+## upstream 管理分と追加分の衝突 `{@usage:s-upstream}`
 
 同じパッケージ名が upstream と追加分の両方に関わるとき、マージ規則は次のとおりです。姉妹と同じ優先順位です。
 
-### 優先順位 (高い順)
+### 優先順位 (高い順) `{@usage:s-h009}`
 
 1. **`user-deps.json` に同名がある** → その constraint で **ピン留め** (upstream の新 constraint より優先)
 2. **実効 `composer.json` が前回 upstream と異なる** → `global-composer update` 済みとみなし **維持**
 3. **それ以外** → upstream の新 constraint で **上書き** (未 `update` の追従)
 
-### 起こりうるパターン
+### 起こりうるパターン `{@usage:s-h010}`
 
 | 状況 | 結果 |
 | --- | --- |
@@ -169,16 +169,16 @@ global-composer install
 | upstream から削除されたが、追加分として `user-deps` に残している | **維持** |
 | upstream パッケージを古い版に固定したい | `user-deps.json` に同名で constraint を書く (ピン留め) |
 
-### 衝突を避けるコツ
+### 衝突を避けるコツ `{@usage:s-h011}`
 
 * **追加分だけ** にしたいパッケージ → `global-composer add` で `user-deps.json` に載せる
 * **upstream 公式と同じ名前** を追加分に書く → ピン留めになる。意図的でなければ避ける
 * upstream 更新後に「公式の新 constraint に乗せたい」→ `user-deps` からその名前を外し、`check` → `update` → `install`
 * 「自分で `update` した constraint を維持したい」→ そのまま `check` → `install` (`update` は不要な場合も)
 
-## よくあるシナリオ
+## よくあるシナリオ `{@usage:s-h012}`
 
-### 定期メンテナンス (姉妹と同じ)
+### 定期メンテナンス (姉妹と同じ) `{@usage:s-h013}`
 
 ```sh
 global-composer check
@@ -186,14 +186,14 @@ global-composer update
 global-composer install
 ```
 
-### 初めて追加分を入れる
+### 初めて追加分を入れる `{@usage:s-h014}`
 
 ```sh
 global-composer add friendsofphp/php-cs-fixer:^3.64
 global-composer install
 ```
 
-### `stein2nd/global-composer` 本体を upstream 更新したあと
+### `stein2nd/global-composer` 本体を upstream 更新したあと `{@usage:s-stein2nd-global-composer-upstream}`
 
 ```sh
 composer global update stein2nd/global-composer
@@ -202,14 +202,14 @@ global-composer update     # 必要なら
 global-composer install
 ```
 
-### upstream 取り込み前に差分だけ見る
+### upstream 取り込み前に差分だけ見る `{@usage:s-upstream-2}`
 
 ```sh
 composer global update stein2nd/global-composer
 global-composer sync --dry-run
 ```
 
-### global に何が入っているか確認する
+### global に何が入っているか確認する `{@usage:s-global}`
 
 ```sh
 global-composer list
@@ -217,13 +217,13 @@ global-composer list
 
 `install` 直後など、**実際の Composer global 環境** を確認するときに使います。詳細は上記 [`list`](#list-global-環境の確認) をご覧ください。
 
-## 関連ドキュメント
+## 関連ドキュメント `{@usage:s-h018}`
 
 * [layout.md](./layout.md): 実効 `composer.json`、`user-deps.json`、マージ仕様
 * [cli.md](./cli.md): 各サブコマンドの実装詳細
 * [install.md](./install.md): `install` が `require` のみを対象とする理由
 * [specs.md](./specs.md): シリーズと設計方針
 
-## ステータス
+## ステータス `{@usage:s-h019}`
 
 **草案:** 2026-08-15。姉妹 [usage.md](https://github.com/stein2nd/global-npm-setup/blob/main/docs/usage.md) を踏襲。

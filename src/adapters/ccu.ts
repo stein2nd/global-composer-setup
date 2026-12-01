@@ -6,7 +6,7 @@ function ccuArgs(setupDir: string, extra: string[]): string[] {
 }
 
 export function runCcuCheck(setupDir: string, options: { spawn?: SpawnFn } = {}): number {
-  return runComposer(ccuArgs(setupDir, ['--dry-run']), options);
+  return runComposer(ccuArgs(setupDir, ['--dry-run', '--format', 'group']), options);
 }
 
 export function captureCcuJson(
