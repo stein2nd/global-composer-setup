@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v1.2.1: 2026-12-09
+
+### Changed
+
+* 開発依存を更新 (`@s2j/docs-linter` ^1.0.39、`eslint-config-prettier` ^10.2.0、`globals` ^17.15.0、`prettier` ^3.10.2、`typescript-eslint` ^8.75.0、`vite` ^8.4.2)。CLI (`bin/` / `dist/` / `src/`) の契約は v1.2.0のまま。
+* README の Vite バッジを **8.4** に合わせる。
+
 ## v1.2.0: 2026-12-01
 
 ### Added
