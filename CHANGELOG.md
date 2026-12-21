@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v1.2.2: 2026-12-21
+
+### Changed
+
+* mod-s-clui (Issue `#3`〜`#6`) 実装修正・検証後のパッチ。CLUI 契約は v1.2.0のまま。[docs/usage.md](./docs/usage.md) / README の G8 (8サブコマンド写し) は後続。
+* 開発依存を更新 (`@s2j/docs-linter` ^1.0.41、`@types/node` ^26.6.12、`@typescript/native` ^7.1.2、`eslint` ^10.17.0、`prettier` ^3.10.3、`typescript-eslint` ^8.76.0、`vite` ^8.4.4)。
+* `.gitignore` で `.cursor/rules/` を共有用として追跡可能にする。
+
 ## v1.2.1: 2026-12-09
 
 ### Changed

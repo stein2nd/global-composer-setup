@@ -33,6 +33,10 @@ logs/
 *.sublime-project
 *.sublime-workspace
 
+# Editor / agent (local only; shared project rules under .cursor/rules/)
+!.cursor/rules/
+!.cursor/rules/**
+
 # Env files
 .env
 .env.local
