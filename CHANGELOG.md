@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v1.2.4: 2026-12-31
+
+### Changed
+
+* LICENSE の GPL テンプレートを置き換え、著作権 (C) `2026 Koutarou ISHIKAWA` とプログラム名を明記 (tarball 同梱)。
+* 仕様準拠テスト結果 ([docsMod/test-results.md](./docsMod/test-results.md)) の最終実行日を **2026-12-31** に更新 (`npm test` 再実行)。
+* 開発依存 `@s2j/docs-linter` を ^1.0.44 に更新。CLI (`bin/` / `dist/` / `src/`) の契約は v1.2.0のまま。
+
 ## v1.2.3: 2026-12-31
 
 ### Added
@@ -10,7 +18,7 @@
 
 ### Fixed
 
-* v1.2.2 時点で `package-lock.json` のルートバージョン (`version` / `packages[""].version`) が `1.2.1` のまま残る不整合を解消。
+* v1.2.2時点で `package-lock.json` のルートバージョン (`version` / `packages[""].version`) が `1.2.1` のまま残る不整合を解消。
 
 ### Changed
 
