@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## v1.2.3: 2026-12-31
+
+### Added
+
+* `version:check:lock` / `version:sync:lock` — `package.json` と `package-lock.json` のルートバージョンを同期・検証 ([scripts/sync-package-lock-version.mjs](./scripts/sync-package-lock-version.mjs))。
+
+### Fixed
+
+* v1.2.2 時点で `package-lock.json` のルートバージョン (`version` / `packages[""].version`) が `1.2.1` のまま残る不整合を解消。
+
+### Changed
+
+* 開発依存を更新 (`@s2j/docs-linter` ^1.0.42、`globals` ^17.15.1、`typescript-eslint` ^8.79.0、`vite` ^8.4.6)。CLI (`bin/` / `dist/` / `src/`) の契約は v1.2.0のまま。
+
 ## v1.2.2: 2026-12-21
 
 ### Changed
